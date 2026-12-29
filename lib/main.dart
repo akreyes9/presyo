@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'pages/signup_page.dart';
 import 'pages/login_page.dart';
 import 'recovery_listener.dart';
+import 'pages/home_page.dart';
 
 Future<void> main() async {
   // Always write this line when main() is async.
@@ -31,7 +32,9 @@ class MyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
 
       // "home" is the first page the user sees.
-      home: LoginPage(),
+      home: Supabase.instance.client.auth.currentSession == null
+          ? const LoginPage()          // no saved session
+          : const HomePage(),          // still logged in
       navigatorKey: navigatorKey,  
     );
   }
