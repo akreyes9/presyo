@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../widgets/auth_widgets.dart'; // shared styled widgets
 import 'signup_page.dart';
+import 'home_page.dart';
 import 'forgot_password_page.dart';
 
 class LoginPage extends StatefulWidget {
@@ -33,9 +34,10 @@ class _LoginPageState extends State<LoginPage> {
 
             if (!mounted) return;
 
-            // Show a small message at the bottom of the screen.
-            ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Login successful!')),
+            Navigator.pushAndRemoveUntil( // open home, no going back to login
+                context,
+                MaterialPageRoute(builder: (context) => const HomePage()),
+                (route) => false,
             );
         } on AuthException catch (e) {
             // Supabase says no (weak password, email already used, etc.).
