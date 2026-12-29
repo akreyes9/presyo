@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../widgets/auth_widgets.dart'; // shared styled widgets
 import 'login_page.dart';
 
 // StatefulWidget = a widget that can change (like when the button says "Loading..."). 
@@ -28,6 +29,13 @@ class _SignUpPageState extends State<SignUpPage> {
     // This function runs when the user presses the Sign Up button.
     // Future<void> = "it does something slow and gives back nothing".
     Future<void> _signUp() async {
+        // Stop early if the password is shorter than 8 characters.
+        if (_passwordController.text.length < 8) {
+            ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Password must be at least 8 characters.')),
+            );
+            return; // skips the Supabase call
+        }
 
         // setState tells Flutter: "something changed, redraw the screen!"
         // Here it turns the button into "Loading...".
@@ -78,144 +86,51 @@ class _SignUpPageState extends State<SignUpPage> {
     // build() draws the screen. It runs again every time setState is called.
     @override
     Widget build(BuildContext context) {
-        return Scaffold(
-
-            body: Center(
-            // Center puts everything in the middle of the screen.
-
-            // SingleChildScrollView lets the page scroll if the screen is small
-            // (for example, when the phone keyboard pops up).
-            child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
-
-                // ConstrainedBox sets limits on size. Here: never wider than 280.
-                // Without this, the boxes stretch across your whole wide window.
-                child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 280),
-
-                child: Column(
-                    // "min" = the column is only as tall as its children need.
-                    mainAxisSize: MainAxisSize.min,
-                    // "stretch" = children fill the full width of the column.
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+        return AuthLayout( // shared background, logo and card
+            title: 'Create account',
+            children: [
+                AuthField(label: 'Your name', hint: 'e.g. Maria Santos', controller: _usernameController),
+                const SizedBox(height: 16), // gap
+                AuthField(
+                    label: 'Email',
+                    hint: 'you@example.com',
+                    controller: _emailController,
+                    keyboardType: TextInputType.emailAddress, // shows the @ key
+                ),
+                const SizedBox(height: 16), // gap
+                AuthField(
+                    label: 'Password',
+                    hint: 'Create a password',
+                    controller: _passwordController,
+                    obscure: _obscurePassword,
+                    suffix: IconButton( // show/hide password
+                        icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 20),
+                        onPressed: () => setState(() => _obscurePassword = !_obscurePassword), // flips true/false
+                    ),
+                ),
+                const SizedBox(height: 6),
+                const Text('Use at least 8 characters.', style: TextStyle(fontSize: 12, color: kBlue)), // helper text
+                const SizedBox(height: 14),
+                AuthButton(
+                    text: _isLoading ? 'Loading...' : 'Create account',
+                    onPressed: _isLoading ? null : _signUp, // disabled while loading
+                ),
+                const SizedBox(height: 8),
+                Wrap( // question and link, wraps on small screens
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                        // The title. TextStyle controls how the text looks.
-                        const Text(
-                            'Create account',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold),
-                        ),
-                        const SizedBox(height: 8),
-
-                        // A smaller, grey line under the title.
-                        const Text(
-                            'Sign up to get started',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: Colors.grey),
-                        ),
-                        const SizedBox(height: 32),
-
-                        // Username box.
-                        // OutlineInputBorder = a box outline around the field.
-                        // prefixIcon = an icon at the left, inside the box.
-                        TextField(
-                            controller: _usernameController,
-                            decoration: const InputDecoration(
-                            labelText: 'Username',
-                            prefixIcon: Icon(Icons.person_outline),
-                            border: OutlineInputBorder(),
-                            contentPadding: EdgeInsets.symmetric(vertical: 8),
-                            ),
-                        ),
-                        const SizedBox(height: 16),
-
-                        // Email box.
-                        TextField(
-                            controller: _emailController,
-                            keyboardType: TextInputType.emailAddress,
-                            decoration: const InputDecoration(
-                            labelText: 'Email',
-                            prefixIcon: Icon(Icons.email_outlined),
-                            border: OutlineInputBorder(),
-                            contentPadding: EdgeInsets.symmetric(vertical: 8),
-                            ),
-                        ),
-                        const SizedBox(height: 16),
-
-                        // Password box.
-                        // suffixIcon = an icon at the right, inside the box.
-                        // This one is a button that shows or hides the password.
-                        // Note: no "const" in front of InputDecoration here, because
-                        // the icon changes (it depends on _obscurePassword).
-                        TextField(
-                            controller: _passwordController,
-                            obscureText: _obscurePassword,
-                            decoration: InputDecoration(
-                            labelText: 'Password',
-                            prefixIcon: const Icon(Icons.lock_outline),
-                            border: const OutlineInputBorder(),
-                            contentPadding: EdgeInsets.symmetric(vertical: 8),
-                            suffixIcon: IconButton(
-                                // Pick the icon depending on true/false.
-                                icon: Icon(
-                                    _obscurePassword
-                                        ? Icons.visibility_off
-                                        : Icons.visibility,
-                                    size: 20,
-                                ),
-                                // When pressed, flip true <-> false and redraw.
-                                // The "!" means "the opposite of".
-                                onPressed: () {
-                                setState(() => _obscurePassword = !_obscurePassword);
-                                },
-                            ),
-                            ),
-                        ),
-                        const SizedBox(height: 24),
-
-                        // SizedBox can also set a fixed size. Here: 48 tall,
-                        // and because of "stretch" above, it is full width.
-                        SizedBox(
-                            height: 48,
-                            child: ElevatedButton(
-                            onPressed: _isLoading ? null : _signUp,
-                            child: Text(_isLoading ? 'Loading...' : 'Sign Up'),
-                            ),
-                        ),
-                        // A gap between the Log In button and the link below it.
-                        const SizedBox(height: 16),
-
-                        Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                            // Plain, non-clickable text.
-                            const Text('Already have an account?'),
-
-                            // Only this part is clickable.
-                            TextButton(
-                            onPressed: () {
-                                Navigator.pushReplacement(
+                        const Text("Already have an account?", style: TextStyle(fontSize: 12, color: Colors.blueGrey)),
+                        AuthLink(
+                            text: 'Log in',
+                            onPressed: () => Navigator.pushReplacement( // swaps to the other page
                                 context,
-                                MaterialPageRoute(
-                                    builder: (context) => const LoginPage(),
-                                ),
-                                );
-                            },
-                            style: TextButton.styleFrom(
-                                foregroundColor: Theme.of(context).colorScheme.primary,
+                                MaterialPageRoute(builder: (context) => const LoginPage()),
                             ),
-                            child: const Text(
-                                'Log in',
-                                style: TextStyle(fontWeight: FontWeight.bold),
-                            ),
-                            ),
-                        ],
                         ),
                     ],
                 ),
-                ),
-            ),
-            ),
+            ],
         );
     }
 }
