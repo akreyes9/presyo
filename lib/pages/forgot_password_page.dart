@@ -13,6 +13,7 @@ class ForgotPasswordPage extends StatefulWidget {
 class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     final _emailController = TextEditingController(); // typed email
     bool _isLoading = false; // waiting for Supabase
+    bool _sent = false; // true shows the "link sent" view
 
     // Shows a message at the bottom of the screen.
     void _show(String message) =>
@@ -26,7 +27,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                 redirectTo: kIsWeb ? Uri.base.origin : null, // link returns to this app
             );
             if (!mounted) return; // page was closed
-            _show('If that email has an account, a reset link was sent.');
+            setState(() => _sent = true); // show the confirmation view
         } on AuthException catch (e) {
             if (mounted) _show(e.message); // e.g. too many emails
         } finally {
@@ -42,6 +43,23 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
 
     @override
     Widget build(BuildContext context) {
+        if (_sent) { // shown after a successful request
+            return AuthLayout(
+                title: 'Check your email',
+                children: [
+                    const Icon(Icons.mark_email_read_outlined, size: 56, color: kBlue), // mail icon
+                    const SizedBox(height: 12), // gap
+                    Text(
+                        'If ${_emailController.text.trim()} has an account, a reset link was sent.',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(color: kText),
+                    ),
+                    const SizedBox(height: 16),
+                    AuthButton(text: 'Back to log in', onPressed: () => Navigator.pop(context)),
+                    AuthLink(text: 'Send again', onPressed: () => setState(() => _sent = false)), // back to the form
+                ],
+            );
+        }
         return AuthLayout(
             title: 'Reset password',
             children: [
