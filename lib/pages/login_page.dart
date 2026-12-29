@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../widgets/auth_widgets.dart'; // shared styled widgets
 import 'signup_page.dart';
+import 'forgot_password_page.dart';
 
 class LoginPage extends StatefulWidget {
     const LoginPage({super.key});
@@ -90,8 +91,9 @@ class _LoginPageState extends State<LoginPage> {
                     alignment: Alignment.centerRight,
                     child: AuthLink(
                         text: 'Forgot password?',
-                        onPressed: () => ScaffoldMessenger.of(context).showSnackBar( // placeholder for now
-                            const SnackBar(content: Text('Password reset is coming soon.')),
+                        onPressed: () => Navigator.push( // push, so Back returns here
+                            context,
+                            MaterialPageRoute(builder: (context) => const ForgotPasswordPage()),
                         ),
                     ),
                 ),
