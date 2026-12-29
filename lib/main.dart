@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'pages/signup_page.dart';
 import 'pages/login_page.dart';
+import 'recovery_listener.dart';
 
 Future<void> main() async {
   // Always write this line when main() is async.
@@ -13,6 +14,7 @@ Future<void> main() async {
     anonKey: 'sb_publishable_j8b93w_-Il8fG8_pAznE-g_sEt6MiVX',
   );
 
+  listenForRecovery();
   runApp(const MyApp());
 }
 
@@ -30,6 +32,7 @@ class MyApp extends StatelessWidget {
 
       // "home" is the first page the user sees.
       home: LoginPage(),
+      navigatorKey: navigatorKey,  
     );
   }
 }
