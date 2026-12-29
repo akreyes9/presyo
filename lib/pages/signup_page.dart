@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../widgets/auth_widgets.dart'; // shared styled widgets
 import 'login_page.dart';
+import 'home_page.dart';
 
 // StatefulWidget = a widget that can change (like when the button says "Loading..."). 
 class SignUpPage extends StatefulWidget {
@@ -65,10 +66,17 @@ class _SignUpPageState extends State<SignUpPage> {
                 return;
             }
 
-            // Show a small message at the bottom of the screen.
-            ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Account created!')),
-            );
+            if (response.session != null) { // already logged in
+                Navigator.pushAndRemoveUntil(
+                    context,
+                    MaterialPageRoute(builder: (context) => const HomePage()),
+                    (route) => false,
+                );
+            } else { // email confirmation is turned on
+                ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Check your email to confirm your account.')),
+                );
+            }
         } on AuthException catch (e) {
             // Supabase said no (weak password, email already used, etc.).
             // "e.message" is the explanation it gives us.
