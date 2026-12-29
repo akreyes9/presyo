@@ -5,6 +5,7 @@ const kAmber = Color(0xFFFFB627); // main button
 const kBackground = Color(0xFFDAE9F8); // light blue page color
 const kFieldFill = Color(0xFFF5F9FE); // inside of text boxes
 const kBorder = Color(0xFF9BB0C9); // text box outline
+const kError = Color(0xFFB3261E); // error red
 const kText = Color(0xFF14233B); // dark text
 
 // The layout both pages share: background, logo, title, white card.
@@ -74,8 +75,15 @@ class AuthField extends StatelessWidget {
     final TextInputType? keyboardType; // which keyboard to show
     final Widget? suffix; // optional icon on the right
 
+    final String? error; // message under the box, null if none
+    final Widget? errorAction; // optional link after the message
+    final ValueChanged<String>? onChanged; // runs while typing
+
     const AuthField({
         super.key,
+        this.error,
+        this.errorAction,
+        this.onChanged,
         required this.label,
         required this.hint,
         required this.controller,
@@ -99,6 +107,7 @@ class AuthField extends StatelessWidget {
                 const SizedBox(height: 6), // gap
                 TextField(
                     controller: controller,
+                    onChanged: onChanged,
                     obscureText: obscure,
                     keyboardType: keyboardType,
                     decoration: InputDecoration(
@@ -108,10 +117,21 @@ class AuthField extends StatelessWidget {
                         fillColor: kFieldFill,
                         suffixIcon: suffix,
                         contentPadding: const EdgeInsets.all(12),
-                        enabledBorder: _border(kBorder), // normal outline
-                        focusedBorder: _border(kBlue), // outline while typing
+                        enabledBorder: _border(error == null ? kBorder : kError), // red if wrong
+                        focusedBorder: _border(error == null ? kBlue : kError), // outline while typing
                     ),
                 ),
+                if (error != null) // shown only when there is an error
+                    Padding(
+                        padding: const EdgeInsets.only(top: 6), // gap above
+                        child: Wrap( // message and link, wraps on small screens
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                                Text(error!, style: const TextStyle(fontSize: 12, color: kError)),
+                                if (errorAction != null) errorAction!,
+                            ],
+                        ),
+                    ),
             ],
         );
     }
@@ -122,21 +142,38 @@ class AuthButton extends StatelessWidget {
     final String text; // button label
     final VoidCallback? onPressed; // null disables the button
 
-    const AuthButton({super.key, required this.text, required this.onPressed});
+    final bool loading; // shows a spinner and blocks taps
+
+    const AuthButton({super.key, required this.text, required this.onPressed, this.loading = false});
 
     @override
     Widget build(BuildContext context) {
         return SizedBox(
             height: 46,
             child: ElevatedButton(
-                onPressed: onPressed,
+                onPressed: loading ? null : onPressed, // no double taps
                 style: ElevatedButton.styleFrom(
                     backgroundColor: kAmber,
                     foregroundColor: kText, // label color
+                    disabledBackgroundColor: kAmber.withValues(alpha: 0.6), // faded amber
+                    disabledForegroundColor: kText,
                     elevation: 0, // no shadow
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                 ),
-                child: Text(text, style: const TextStyle(fontWeight: FontWeight.bold)),
+                child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center, // centers spinner and label
+                    children: [
+                        if (loading) ...[ // only while waiting
+                            const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: kText), // spinner
+                            ),
+                            const SizedBox(width: 8), // gap
+                        ],
+                        Text(text, style: const TextStyle(fontWeight: FontWeight.bold)),
+                    ],
+                ),
             ),
         );
     }

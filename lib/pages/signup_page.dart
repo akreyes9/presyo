@@ -25,17 +25,20 @@ class _SignUpPageState extends State<SignUpPage> {
 
     // true = password is hidden as dots, false = password is visible. The "eye" icon will flip this.
     bool _obscurePassword = true;
+    String? _emailError; // message under the email box
+    String? _passwordError; // message under the password box
+    static const _taken = 'This email already has an account.';
 
     // This function runs when the user presses the Sign Up button.
     // Future<void> = "it does something slow and gives back nothing".
     Future<void> _signUp() async {
-        // Stop early if the password is shorter than 8 characters.
-        if (_passwordController.text.length < 8) {
-            ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Password must be at least 8 characters.')),
-            );
-            return; // skips the Supabase call
-        }
+        // Check the password length and clear old errors.
+        final tooShort = _passwordController.text.length < 8;
+        setState(() {
+            _emailError = null;
+            _passwordError = tooShort ? 'Too short. Use at least 8 characters.' : null;
+        });
+        if (tooShort) return; // skips the Supabase call
 
         // setState tells Flutter: "something changed, redraw the screen!"
         // Here it turns the button into "Loading...".
@@ -44,7 +47,7 @@ class _SignUpPageState extends State<SignUpPage> {
         // try = "attempt this". If something goes wrong, jump to the catch part.
         try {
             // Send the email and password to Supabase and wait for the answer.
-            await Supabase.instance.client.auth.signUp(
+            final response = await Supabase.instance.client.auth.signUp(
                 email: _emailController.text.trim(), // trim() removes extra spaces
                 password: _passwordController.text,
                 data: {
@@ -56,6 +59,12 @@ class _SignUpPageState extends State<SignUpPage> {
             // If so, stop here so the app does not crash.
             if (!mounted) return;
 
+            // With email confirmation on, a used email gives no error, just no identities.
+            if (response.user?.identities?.isEmpty ?? false) {
+                setState(() => _emailError = _taken);
+                return;
+            }
+
             // Show a small message at the bottom of the screen.
             ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(content: Text('Account created!')),
@@ -64,9 +73,13 @@ class _SignUpPageState extends State<SignUpPage> {
             // Supabase said no (weak password, email already used, etc.).
             // "e.message" is the explanation it gives us.
             if (!mounted) return;
-            ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(e.message)),
-            );
+            if (e.code == 'user_already_exists') {
+                setState(() => _emailError = _taken); // confirmation off
+            } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(e.message)), // other errors
+                );
+            }
         } finally {
             // "finally" runs no matter what (success or error).
             // We always want the button to stop saying "Loading...".
@@ -96,6 +109,15 @@ class _SignUpPageState extends State<SignUpPage> {
                     hint: 'you@example.com',
                     controller: _emailController,
                     keyboardType: TextInputType.emailAddress, // shows the @ key
+                    error: _emailError,
+                    onChanged: (_) => setState(() => _emailError = null), // typing hides it
+                    errorAction: AuthLink(
+                        text: 'Log in',
+                        onPressed: () => Navigator.pushReplacement( // goes to login
+                            context,
+                            MaterialPageRoute(builder: (context) => const LoginPage()),
+                        ),
+                    ),
                 ),
                 const SizedBox(height: 16), // gap
                 AuthField(
@@ -103,17 +125,21 @@ class _SignUpPageState extends State<SignUpPage> {
                     hint: 'Create a password',
                     controller: _passwordController,
                     obscure: _obscurePassword,
+                    error: _passwordError,
+                    onChanged: (_) => setState(() => _passwordError = null), // typing hides it
                     suffix: IconButton( // show/hide password
                         icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 20),
                         onPressed: () => setState(() => _obscurePassword = !_obscurePassword), // flips true/false
                     ),
                 ),
                 const SizedBox(height: 6),
+                if (_passwordError == null) // the error replaces this hint
                 const Text('Use at least 8 characters.', style: TextStyle(fontSize: 12, color: kBlue)), // helper text
                 const SizedBox(height: 14),
                 AuthButton(
-                    text: _isLoading ? 'Loading...' : 'Create account',
-                    onPressed: _isLoading ? null : _signUp, // disabled while loading
+                    text: _isLoading ? 'Creating account...' : 'Create account',
+                    loading: _isLoading, // spinner and disabled
+                    onPressed: _signUp,
                 ),
                 const SizedBox(height: 8),
                 Wrap( // question and link, wraps on small screens

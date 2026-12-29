@@ -16,9 +16,13 @@ class _LoginPageState extends State<LoginPage> {
 
     bool _isLoading = false;
     bool _obscurePassword = true;
+    String? _error; // wrong email or password message
 
     Future<void> _login() async {
-        setState(() => _isLoading = true);
+        setState(() {
+            _isLoading = true;
+            _error = null; // clears the old error
+        });
 
         try {
             await Supabase.instance.client.auth.signInWithPassword(
@@ -36,9 +40,13 @@ class _LoginPageState extends State<LoginPage> {
             // Supabase says no (weak password, email already used, etc.).
             // "e.message" is the explanation it gives us.
             if (!mounted) return;
-            ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(e.message)),
-            );
+            if (e.code == 'invalid_credentials') {
+                setState(() => _error = 'Wrong email or password. Try again.'); // under the field
+            } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(e.message)), // other errors
+                );
+            }
         } finally {
             if (mounted) setState(() => _isLoading = false);
         }
@@ -71,6 +79,8 @@ class _LoginPageState extends State<LoginPage> {
                     hint: 'Your password',
                     controller: _passwordController,
                     obscure: _obscurePassword,
+                    error: _error,
+                    onChanged: (_) => setState(() => _error = null), // typing hides the error
                     suffix: IconButton( // show/hide password
                         icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 20),
                         onPressed: () => setState(() => _obscurePassword = !_obscurePassword), // flips true/false
@@ -87,8 +97,9 @@ class _LoginPageState extends State<LoginPage> {
                 ),
                 const SizedBox(height: 8),
                 AuthButton(
-                    text: _isLoading ? 'Loading...' : 'Log in',
-                    onPressed: _isLoading ? null : _login, // disabled while loading
+                    text: _isLoading ? 'Logging in...' : 'Log in',
+                    loading: _isLoading, // spinner and disabled
+                    onPressed: _login,
                 ),
                 const SizedBox(height: 8),
                 Wrap( // question and link, wraps on small screens
